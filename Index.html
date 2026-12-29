@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14532d">
+<title>SC Hardt C1 – Live-Ticker</title>
+<style>
+:root{color-scheme:light;--green:#14532d;--green2:#166534;--ink:#17231b;--muted:#66736a;--line:#dce5dd;--paper:#fff;--bg:#f3f6f3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,Arial,sans-serif}
+header{background:var(--green);color:white;text-align:center;padding:20px 12px}header h1{margin:0;font-size:1.4rem}header p{margin:4px 0 0;color:#d9eadc}
+main{max-width:780px;margin:16px auto;padding:0 12px 36px}.card{background:var(--paper);border:1px solid var(--line);border-radius:15px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #17351d0a}
+h2{font-size:1.08rem;margin:0 0 12px}.muted{color:var(--muted);font-size:.92rem}.row{display:flex;gap:9px;flex-wrap:wrap;margin:8px 0}.row>*{flex:1 1 130px}
+input,select,button{width:100%;padding:11px 12px;border:1px solid #cbd5ce;border-radius:10px;font:inherit;background:white;color:var(--ink);min-height:44px}
+button{background:var(--green2);color:white;border:0;font-weight:700;cursor:pointer;box-shadow:0 3px 0 #0e4824,0 4px 9px #102e1a20;transition:transform .09s ease,box-shadow .09s ease,filter .09s ease}
+button:active{transform:translateY(3px) scale(.985);box-shadow:0 0 0 #0e4824,0 1px 3px #102e1a20;filter:brightness(.92)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #86c99b;outline-offset:2px}
+button.secondary{background:#e8efe9;color:var(--green);box-shadow:0 3px 0 #cbd9ce,0 4px 9px #102e1a12}
+button.danger{background:#b91c1c;box-shadow:0 3px 0 #871313,0 4px 9px #102e1a18}
+button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.hidden{display:none!important}.status{display:inline-block;background:#e8efe9;color:var(--green);border-radius:20px;padding:5px 12px;font-size:.9rem;font-weight:650}
+.match-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.score{text-align:center;padding:12px 4px 4px}.score b{font-size:1rem}.score strong{display:block;font-size:clamp(2.5rem,10vw,3.5rem);line-height:1.15;margin:6px 0;font-variant-numeric:tabular-nums}
+.clock{text-align:center;font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums;color:var(--green);margin-top:5px}.minute{text-align:center}
+.pitch{position:relative;width:100%;max-width:520px;margin:14px auto 4px;aspect-ratio:3/4;border:3px solid white;border-radius:11px;overflow:hidden;background:repeating-linear-gradient(0deg,#277b3d 0%,#277b3d 12.5%,#2d8645 12.5%,#2d8645 25%);box-shadow:inset 0 0 0 1px #dce5dd}
+.pitch:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid #ffffffc9}.pitch:after{content:"";position:absolute;width:27%;aspect-ratio:1;left:36.5%;top:calc(50% - 13.5%);border:2px solid #ffffffc9;border-radius:50%}
+.pitch .box-top,.pitch .box-bottom{position:absolute;left:22%;width:56%;height:13%;border:2px solid #ffffffc9}.pitch .box-top{top:0;border-top:0}.pitch .box-bottom{bottom:0;border-bottom:0}
+.pitch .goal-top,.pitch .goal-bottom{position:absolute;left:38%;width:24%;height:4%;border:2px solid #ffffffc9}.pitch .goal-top{top:0;border-top:0}.pitch .goal-bottom{bottom:0;border-bottom:0}
+.pitch-player{position:absolute;transform:translate(-50%,-50%);width:29%;text-align:center;color:white;font-size:clamp(10px,2.7vw,13px);font-weight:750;text-shadow:0 1px 3px #123b20;z-index:2;line-height:1.15}
+.shirt{display:flex;width:29px;height:29px;margin:0 auto 3px;border-radius:50%;align-items:center;justify-content:center;background:#f8faf8;color:#14532d;border:2px solid #14532d;text-shadow:none;font-size:12px}
+.player-name{display:inline-block;background:#0f371bc9;padding:2px 4px;border-radius:4px;max-width:100%;overflow-wrap:anywhere}
+.admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.admin-grid label{font-size:.85rem;color:#526157}.field{margin:8px 0}.field label{display:block;font-size:.88rem;color:#526157;margin-bottom:4px}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lineup-edit{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+hr{border:0;border-top:1px solid #e1e8e2;margin:18px 0}footer{text-align:center;color:var(--muted);padding:20px;font-size:.85rem}
+.small-btn{width:auto;min-height:38px;padding:7px 12px;font-size:.9rem}
+@media(max-width:440px){.lineup-edit,.admin-grid{grid-template-columns:1fr}.match-head{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header><h1>SC Hardt C1 – Live-Ticker</h1><p>Alle Spiele. Alle Momente. Live dabei.</p></header>
+<main>
+  <!-- Elternbereich: bewusst nur Spielstand, Live-Uhr und Aufstellung -->
+  <section class="card" id="joinCard">
+    <h2>Spiel live verfolgen</h2>
+    <p class="muted">Spielcode vom Trainer eingeben.</p>
+    <div class="row"><input id="joinCode" placeholder="Spielcode" autocomplete="off"><button id="joinBtn">Spiel anzeigen</button></div>
+    <p class="muted" id="joinMessage" aria-live="polite"></p>
+  </section>
+
+  <section class="card">
+    <div class="match-head"><div><h2 id="matchTitle">Noch kein Spiel ausgewählt</h2><div class="muted" id="matchOpponent">SC Hardt C1</div></div><span class="status" id="matchStatus">Warte auf Spiel</span></div>
+    <div class="score"><b>SC Hardt C1 – <span id="opponentName">Gegner</span></b><strong><span id="homeScore">0</span> : <span id="awayScore">0</span></strong></div>
+    <div class="clock" id="clockDisplay">00:00</div><div class="muted minute" id="minuteDisplay">Noch nicht angepfiffen</div>
+  </section>
+
+  <section class="card">
+    <h2>Aufstellung SC Hardt C1</h2>
+    <p class="muted" id="lineupMessage">Die Startelf wird vom Trainer bekanntgegeben.</p>
+    <div class="pitch" id="pitch"><div class="box-top"></div><div class="box-bottom"></div><div class="goal-top"></div><div class="goal-bottom"></div></div>
+    <p class="muted" id="formationLabel">Spielsystem: noch nicht festgelegt</p>
+  </section>
+
+  <section class="card hidden" id="trainerLoginCard">
+    <h2>Trainer-Anmeldung</h2>
+    <p class="muted">Der Trainer meldet sich mit dem freigeschalteten Google-Konto an. Eltern benötigen keine Anmeldung.</p>
+    <button id="loginBtn">Mit Google als Trainer anmelden</button>
+    <button id="logoutBtn" class="secondary hidden">Abmelden</button>
+    <p id="loginMessage" class="muted" aria-live="polite"></p>
+  </section>
+
+  <section class="card hidden" id="adminCard">
+    <h2>Spiel verwalten</h2>
+    <div class="field"><label for="gameCode">Spielcode</label><input id="gameCode" placeholder="z. B. hardt-gegen-team"></div>
+    <div class="field"><label for="opponentInput">Gegner</label><input id="opponentInput" placeholder="Name des Gegners"></div>
+    <div class="row"><button id="createGameBtn">Spiel laden / anlegen</button><button id="copyLinkBtn" class="secondary">Eltern-Link kopieren</button></div>
+    <p id="adminMessage" class="muted" aria-live="polite"></p>
+
+    <hr><h2>Ereignis eintragen</h2>
+    <div class="row"><div class="field"><label for="minuteInput">Spielminute (optional)</label><input id="minuteInput" type="number" min="0" max="150" placeholder="Automatisch"></div><div class="field"><label for="playerSelect">Spieler (optional)</label><select id="playerSelect"><option value="">Spieler auswählen</option></select></div></div>
+    <div class="row"><button data-event="goalHome">Tor SC Hardt</button><button data-event="goalAway" class="secondary">Tor Gegner</button></div>
+    <div class="row"><button data-event="yellow" class="secondary">Gelbe Karte</button><button data-event="red" class="danger">Rote Karte</button></div>
+    <div class="field"><label for="infoText">Zusatztext (für Info / Auswechslung)</label><input id="infoText" placeholder="Optionaler Hinweis"></div>
+    <div class="row"><button data-event="info" class="secondary">Info eintragen</button><button id="undoBtn" class="secondary">Letztes Ereignis rückgängig</button></div>
+    <div class="row"><button data-status="Anpfiff">Anpfiff</button><button data-status="Halbzeit" class="secondary">Halbzeit</button></div>
+    <div class="row"><button data-status="2. Halbzeit" class="secondary">2. Halbzeit</button><button data-status="Abpfiff" class="danger">Abpfiff</button></div>
+
+    <hr><h2>Startelf und Spielsystem</h2>
+    <p class="muted">Wähle ein System. Die Positionsauswahl passt sich automatisch an.</p>
+    <div class="field"><label for="formationSelect">Spielsystem</label><select id="formationSelect">
+      <option value="4-3-3">4–3–3</option><option value="4-4-2">4–4–2</option><option value="4-2-3-1">4–2–3–1</option><option value="3-5-2">3–5–2</option><option value="3-4-3">3–4–3</option><option value="5-3-2">5–3–2</option>
+    </select></div>
+    <div id="lineupInputs" class="lineup-edit"></div>
+    <button id="saveLineupBtn" style="margin-top:12px">Startaufstellung speichern</button>
+    <p id="lineupAdminMessage" class="muted" aria-live="polite"></p>
+
+    <hr><h2>Auswechslung</h2>
+    <p class="muted">Zuerst den Spieler auswählen, der rausgeht, danach den Ersatzspieler. Der Wechsel wird direkt auf dem Eltern-Spielfeld übernommen.</p>
+    <div class="field"><label for="playerOut">Spieler geht vom Platz</label><select id="playerOut"><option value="">Spieler auf dem Feld auswählen</option></select></div>
+    <div class="field"><label for="playerIn">Ersatzspieler kommt hinein</label><select id="playerIn"><option value="">Ersatzspieler auswählen</option></select></div>
+    <button id="subBtn">Auswechslung durchführen</button>
+    <p id="subMessage" class="muted" aria-live="polite"></p>
+  </section>
+
+  <section class="card hidden" id="teamCard">
+    <h2>SC Hardt C1 – Kader</h2><p class="muted">Bis zu 26 Spielernamen dauerhaft speichern.</p>
+    <div id="playerInputs" class="players"></div><button id="savePlayersBtn" style="margin-top:10px">Kader speichern</button><p id="teamMessage" class="muted" aria-live="polite"></p>
+  </section>
+  <footer>SC Hardt C1 · Live-Ticker<br><button id="showTrainerLogin" class="secondary small-btn" style="margin-top:8px">Trainer-Login</button></footer>
+</main>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getDatabase,ref,get,set,update,onValue,remove} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig={
+  apiKey:"AIzaSyB-C4K_rRe7s1MR6HFAQMJNAJaC3pld7WI",
+  authDomain:"sc-hardt-c1-live.firebaseapp.com",
+  databaseURL:"https://sc-hardt-c1-live-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId:"sc-hardt-c1-live",
+  storageBucket:"sc-hardt-c1-live.firebasestorage.app",
+  messagingSenderId:"854507748452",
+  appId:"1:854507748452:web:8cb44720e4c8ad2340b371",
+  measurementId:"G-L2RVQ31HZ2"
+};
+const TRAINER_EMAIL="marcovankempen87@gmail.com";
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app),$=id=>document.getElementById(id);
+let code="",game={},trainer=false,stopGame=null,players=[],audioCtx=null,audioReady=false,seenEventIds=null;
+const say=(id,msg)=>$(id).textContent=msg;
+const cleanCode=s=>String(s||"").trim().toLowerCase().replace(/[^a-z0-9-]/g,"");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const formations={
+ "4-3-3":[["TW",50,91],["LV",15,72],["IV",39,72],["IV",61,72],["RV",85,72],["LM",24,49],["ZM",50,53],["RM",76,49],["LA",19,23],["ST",50,19],["RA",81,23]],
+ "4-4-2":[["TW",50,91],["LV",15,72],["IV",39,72],["IV",61,72],["RV",85,72],["LM",15,49],["ZM",39,49],["ZM",61,49],["RM",85,49],["ST",36,22],["ST",64,22]],
+ "4-2-3-1":[["TW",50,91],["LV",15,72],["IV",39,72],["IV",61,72],["RV",85,72],["DM",39,59],["DM",61,59],["LA",19,38],["OM",50,39],["RA",81,38],["ST",50,18]],
+ "3-5-2":[["TW",50,91],["IV",25,72],["IV",50,74],["IV",75,72],["LM",12,49],["ZM",34,52],["ZM",50,45],["ZM",66,52],["RM",88,49],["ST",36,21],["ST",64,21]],
+ "3-4-3":[["TW",50,91],["IV",25,72],["IV",50,74],["IV",75,72],["LM",17,49],["ZM",39,51],["ZM",61,51],["RM",83,49],["LA",19,22],["ST",50,18],["RA",81,22]],
+ "5-3-2":[["TW",50,91],["LV",10,72],["IV",30,74],["IV",50,75],["IV",70,74],["RV",90,72],["LM",25,49],["ZM",50,53],["RM",75,49],["ST",36,21],["ST",64,21]]
+};
+function formationName(){return $("formationSelect")?.value||game.formation||"4-3-3"}
+function lineupObject(){return game.currentXI||game.startXI||{}}
+function elapsedNow(g){let ms=Number(g.clockElapsedMs||0);if(g.clockRunning&&g.clockStartedAt)ms+=Math.max(0,Date.now()-Number(g.clockStartedAt));return ms}
+function renderClock(){const ms=elapsedNow(game),seconds=Math.floor(ms/1000),mins=Math.floor(seconds/60),secs=seconds%60;$("clockDisplay").textContent=String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0");let label="Noch nicht angepfiffen";if(game.clockRunning)label=`${mins}. Minute · Live`;else if(game.status==="Halbzeit")label=`Halbzeit · ${mins} Minuten gespielt`;else if(game.status==="Abpfiff")label=`Abgepfiffen · ${mins} Minuten gespielt`;else if(game.status==="2. Halbzeit")label=`2. Halbzeit · Uhr angehalten`;else if(game.status==="Anpfiff")label=`Anpfiff · Uhr angehalten`;else if(game.minute!=null)label=`${game.minute}. Minute`;say("minuteDisplay",label)}
+function renderPitch(){
+ const pitch=$("pitch");pitch.querySelectorAll(".pitch-player").forEach(n=>n.remove());
+ const system=game.formation||"4-3-3",slots=formations[system]||formations["4-3-3"],xi=lineupObject();
+ const legacyKeys=["TW","LV","IV1","IV2","RV","LM","ZM","RM","LA","ST","RA"];
+ slots.forEach((slot,i)=>{const [pos,x,y]=slot;const name=xi["p"+i]||xi[legacyKeys[i]]||"";if(!name)return;const el=document.createElement("div");el.className="pitch-player";el.style.left=x+"%";el.style.top=y+"%";el.innerHTML=`<span class="shirt">${i+1}</span><span class="player-name">${esc(name)}</span>`;pitch.append(el)});
+ const count=Object.values(xi).filter(Boolean).length;
+ say("lineupMessage",count===11?"Aktuelle Aufstellung":count?`Aufstellung: ${count} von 11 Spielern eingetragen`:"Die Startelf wird vom Trainer bekanntgegeben.");
+ say("formationLabel",`Spielsystem: ${system.replaceAll("-", "–")}`);
+}
+function render(g){game=g||{};$("matchTitle").textContent=game.opponent?`SC Hardt C1 gegen ${game.opponent}`:"Noch kein Spiel ausgewählt";$("matchOpponent").textContent=game.opponent||"SC Hardt C1";$("opponentName").textContent=game.opponent||"Gegner";$("homeScore").textContent=game.homeScore??0;$("awayScore").textContent=game.awayScore??0;$("matchStatus").textContent=game.status||"Warte auf Spiel";renderClock();renderPitch();if(trainer)refreshTrainerSelectors()}
+setInterval(renderClock,1000);
+
+/* Audio: wird nach der ersten Berührung/Tasteneingabe freigeschaltet (Browser-Schutz). */
+async function unlockAudio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audioCtx??=new AC();if(audioCtx.state==="suspended")await audioCtx.resume();audioReady=audioCtx.state==="running"}catch(e){audioReady=false}}
+window.addEventListener("pointerdown",unlockAudio,{once:true});window.addEventListener("keydown",unlockAudio,{once:true});
+function tone(freq,start,duration,type="sine",volume=.18,endFreq=null){if(!audioCtx||!audioReady)return;const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,audioCtx.currentTime+start);if(endFreq)osc.frequency.exponentialRampToValueAtTime(endFreq,audioCtx.currentTime+start+duration);gain.gain.setValueAtTime(.0001,audioCtx.currentTime+start);gain.gain.exponentialRampToValueAtTime(volume,audioCtx.currentTime+start+.012);gain.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+start+duration);osc.connect(gain);gain.connect(audioCtx.destination);osc.start(audioCtx.currentTime+start);osc.stop(audioCtx.currentTime+start+duration+.03)}
+function speak(text,rate=1, pitch=1){if(!("speechSynthesis"in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="de-DE";u.rate=rate;u.pitch=pitch;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
+function whistle(kind){if(!audioReady)return;const t=audioCtx.currentTime;if(kind==="start"){tone(1900,0,.42,"sawtooth",.16,1500)}else if(kind==="half"){tone(1900,0,.28,"sawtooth",.15,1450);tone(1900,.42,.28,"sawtooth",.15,1450)}else{tone(1900,0,.72,"sawtooth",.17,1350);tone(1750,.82,.62,"sawtooth",.16,1250)}}
+function homeGoalSound(){speak("TOOOOOOR für SC Hardt! Düb, düb, düb, dürädüb, düb, düb, düb, düb, düb, dürädüb, düb, düb, T für SCH!",.88,1.08);const rhythm=[1.15,1.39,1.63,1.87,2.27,2.51,2.75,2.99,3.23,3.63,3.87,4.11];rhythm.forEach((t,i)=>{const long=[3,9].includes(i);tone(long?210:155,t,long?.25:.14,"triangle",.22,long?125:105)})}
+function awayGoalSound(){speak("Tor für den Gegner!",.86,1)}
+function playEventSound(e){if(!audioReady)return;if(e.type==="goalHome")homeGoalSound();else if(e.type==="goalAway")awayGoalSound();else if(e.type==="status"||e.label){if(e.label==="Anpfiff")whistle("start");if(e.label==="Halbzeit")whistle("half");if(e.label==="Abpfiff")whistle("end")}}
+function watchEvents(g){const events=g?.events||{};if(seenEventIds===null){seenEventIds=new Set(Object.keys(events));return}const fresh=Object.entries(events).filter(([id])=>!seenEventIds.has(id));fresh.sort((a,b)=>(a[1].createdAt||0)-(b[1].createdAt||0));fresh.forEach(([id,e])=>{seenEventIds.add(id);playEventSound(e)});Object.keys(events).forEach(id=>seenEventIds.add(id))}
+
+function buildLineupInputs(){
+ const root=$("lineupInputs"),system=formationName(),slots=formations[system]||formations["4-3-3"],old=game.startXI||{};
+ const legacyKeys=["TW","LV","IV1","IV2","RV","LM","ZM","RM","LA","ST","RA"];
+ root.innerHTML="";
+ slots.forEach((slot,i)=>{const [pos]=slot,wrap=document.createElement("label");wrap.textContent=`${pos} – Position ${i+1}`;const sel=document.createElement("select");sel.id="lineup-p"+i;sel.innerHTML='<option value="">Spieler auswählen</option>';players.filter(Boolean).forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=n;sel.append(o)});sel.value=old["p"+i]||old[legacyKeys[i]]||"";wrap.append(sel);root.append(wrap)});
+}
+function refreshPlayerSelect(){const s=$("playerSelect");s.innerHTML='<option value="">Spieler auswählen (optional)</option>';players.filter(Boolean).forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=n;s.append(o)});buildLineupInputs();refreshTrainerSelectors()}
+function refreshTrainerSelectors(){
+ const xi=lineupObject(),onPitch=Object.values(xi).filter(Boolean),out=$("playerOut"),inside=$("playerIn");
+ if(!out||!inside)return;const prevOut=out.value,prevIn=inside.value;
+ out.innerHTML='<option value="">Spieler auf dem Feld auswählen</option>';onPitch.forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=n;out.append(o)});
+ inside.innerHTML='<option value="">Ersatzspieler auswählen</option>';players.filter(n=>n&&!onPitch.includes(n)).forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=n;inside.append(o)});
+ if(onPitch.includes(prevOut))out.value=prevOut;if(players.includes(prevIn)&&!onPitch.includes(prevIn))inside.value=prevIn;
+}
+async function load(c){const normalized=cleanCode(c);if(!normalized){say("joinMessage","Bitte einen Spielcode eingeben.");return}code=normalized;if(stopGame)stopGame();seenEventIds=null;stopGame=onValue(ref(db,`games/${code}`),snap=>{const g=snap.val()||{};watchEvents(g);render(g);if(trainer)buildLineupInputs();say("joinMessage",snap.exists()?"":"Zu diesem Spielcode wurde noch kein Spiel gefunden.")},err=>say("joinMessage","Spiel konnte nicht geladen werden: "+err.message));$("gameCode").value=code}
+$("joinBtn").onclick=()=>load($("joinCode").value);
+$("showTrainerLogin").onclick=()=>{$("trainerLoginCard").classList.toggle("hidden")};
+$("loginBtn").onclick=async()=>{try{const p=new GoogleAuthProvider();p.addScope("email");p.setCustomParameters({prompt:"select_account"});await signInWithPopup(auth,p)}catch(e){say("loginMessage","Anmeldung fehlgeschlagen: "+e.message)}};
+$("logoutBtn").onclick=()=>signOut(auth);
+onAuthStateChanged(auth,u=>{const email=(u?.email||"").trim().toLowerCase();trainer=!!u&&email===TRAINER_EMAIL.toLowerCase();$("adminCard").classList.toggle("hidden",!trainer);$("teamCard").classList.toggle("hidden",!trainer);$("loginBtn").classList.toggle("hidden",!!u);$("logoutBtn").classList.toggle("hidden",!u);if(!u){say("loginMessage","");return}if(trainer){say("loginMessage",`Angemeldet als ${email} – Trainerzugriff freigeschaltet.`);loadPlayers();if(code)load(code)}else say("loginMessage","Dieses Google-Konto ist nicht für den Trainerbereich freigeschaltet. Bitte das Trainerkonto verwenden.")});
+
+$("createGameBtn").onclick=async()=>{if(!trainer)return;const c=cleanCode($("gameCode").value);if(!c){say("adminMessage","Bitte einen Spielcode eingeben.");return}code=c;try{const r=ref(db,`games/${c}`),snap=await get(r),g=snap.val()||{};await set(r,{...g,opponent:$("opponentInput").value.trim()||g.opponent||"Gegner",homeScore:g.homeScore??0,awayScore:g.awayScore??0,status:g.status||"Bereit",events:g.events||{},formation:g.formation||"4-3-3",startXI:g.startXI||{},currentXI:g.currentXI||g.startXI||{}});$("joinCode").value=c;await load(c);say("adminMessage","Spiel ist geladen.");}catch(e){say("adminMessage","Fehler: "+e.message)}};
+$("copyLinkBtn").onclick=async()=>{const c=cleanCode($("gameCode").value||code);if(!c){say("adminMessage","Bitte zuerst ein Spiel laden.");return}const url=`${location.origin}${location.pathname}?spiel=${encodeURIComponent(c)}`;try{await navigator.clipboard.writeText(url);say("adminMessage","Eltern-Link wurde kopiert.")}catch{say("adminMessage",`Link manuell kopieren: ${url}`)}};
+
+async function addEvent(type,detailOverride=""){if(!trainer||!code){say("adminMessage","Bitte anmelden und ein Spiel laden.");return}try{const r=ref(db,`games/${code}`),snap=await get(r),g=snap.val()||{},minute=Number($("minuteInput").value||Math.floor(elapsedNow(g)/60000)||g.minute||0),player=$("playerSelect").value,detail=detailOverride||$("infoText").value.trim(),homeScore=g.homeScore??0,awayScore=g.awayScore??0,label=({goalHome:"Tor SC Hardt",goalAway:"Tor Gegner",yellow:"Gelbe Karte",red:"Rote Karte",info:"Info"})[type];const events={...(g.events||{})};events[String(Date.now())+Math.random().toString(16).slice(2,6)]={type,label,minute,player,detail,createdAt:Date.now()};await update(r,{homeScore:homeScore+(type==="goalHome"?1:0),awayScore:awayScore+(type==="goalAway"?1:0),minute,events});$("infoText").value="";say("adminMessage","Ereignis wurde eingetragen.");}catch(e){say("adminMessage","Eintragen fehlgeschlagen: "+e.message)}}
+document.querySelectorAll("[data-event]").forEach(b=>b.onclick=()=>addEvent(b.dataset.event));
+document.querySelectorAll("[data-status]").forEach(b=>b.onclick=async()=>{if(!trainer||!code)return;try{const r=ref(db,`games/${code}`),snap=await get(r),g=snap.val()||{},now=Date.now(),elapsed=elapsedNow(g),status=b.dataset.status,patch={status,minute:Math.floor(elapsed/60000)};if(status==="Anpfiff"){patch.clockElapsedMs=0;patch.clockStartedAt=now;patch.clockRunning=true;patch.minute=0}else if(status==="Halbzeit"){patch.clockElapsedMs=Math.max(elapsed,2700000);patch.clockStartedAt=null;patch.clockRunning=false;patch.minute=Math.floor(patch.clockElapsedMs/60000)}else if(status==="2. Halbzeit"){patch.clockElapsedMs=Math.max(elapsed,2700000);patch.clockStartedAt=now;patch.clockRunning=true;patch.minute=Math.floor(patch.clockElapsedMs/60000)}else if(status==="Abpfiff"){patch.clockElapsedMs=elapsed;patch.clockStartedAt=null;patch.clockRunning=false;patch.minute=Math.floor(elapsed/60000)}const events={...(g.events||{})};events[String(Date.now())]={type:"status",label:status,minute:patch.minute,createdAt:Date.now()};patch.events=events;await update(r,patch);say("adminMessage",`${status} eingetragen.`)}catch(e){say("adminMessage","Status konnte nicht gespeichert werden: "+e.message)}});
+$("undoBtn").onclick=async()=>{if(!trainer||!code)return;try{const r=ref(db,`games/${code}`),snap=await get(r),g=snap.val()||{},a=Object.entries(g.events||{}).sort((x,y)=>(y[1].createdAt||0)-(x[1].createdAt||0));if(!a.length)return;const[k,e]=a[0];await remove(ref(db,`games/${code}/events/${k}`));if(e.type==="goalHome")await update(r,{homeScore:Math.max(0,(g.homeScore||0)-1)});if(e.type==="goalAway")await update(r,{awayScore:Math.max(0,(g.awayScore||0)-1)});say("adminMessage","Letztes Ereignis wurde entfernt. Bereits abgespielte Töne lassen sich nicht zurückholen.")}catch(e){say("adminMessage","Rückgängig fehlgeschlagen: "+e.message)}};
+
+$("formationSelect").onchange=()=>buildLineupInputs();
+$("saveLineupBtn").onclick=async()=>{if(!trainer||!code){say("lineupAdminMessage","Bitte zuerst anmelden und ein Spiel laden.");return}const system=formationName(),slots=formations[system],xi={};slots.forEach((slot,i)=>xi["p"+i]=$("lineup-p"+i)?.value||"");const chosen=Object.values(xi).filter(Boolean);if(chosen.length!==11){say("lineupAdminMessage",`Bitte alle 11 Positionen besetzen. Aktuell: ${chosen.length} von 11.`);return}if(new Set(chosen).size!==11){say("lineupAdminMessage","Jeder Spieler darf nur einmal in der Startelf stehen.");return}try{await update(ref(db,`games/${code}`),{formation:system,startXI:xi,currentXI:xi});say("lineupAdminMessage","Startaufstellung wurde gespeichert.");}catch(e){say("lineupAdminMessage","Speichern fehlgeschlagen: "+e.message)}};
+
+$("subBtn").onclick=async()=>{if(!trainer||!code){say("subMessage","Bitte zuerst anmelden und ein Spiel laden.");return}const out=$("playerOut").value,inside=$("playerIn").value;if(!out||!inside){say("subMessage","Bitte beide Spieler auswählen.");return}if(out===inside){say("subMessage","Bitte zwei unterschiedliche Spieler auswählen.");return}try{const r=ref(db,`games/${code}`),snap=await get(r),g=snap.val()||{},xi={...(g.currentXI||g.startXI||{})},entry=Object.entries(xi).find(([,name])=>name===out);if(!entry){say("subMessage","Der ausgewählte Spieler steht nicht in der aktuellen Aufstellung.");return}xi[entry[0]]=inside;const minute=Number($("minuteInput").value||Math.floor(elapsedNow(g)/60000)||g.minute||0),events={...(g.events||{})};events[String(Date.now())]={type:"sub",label:"Auswechslung",minute,player:out,detail:`${out} raus – ${inside} rein`,createdAt:Date.now()};await update(r,{currentXI:xi,events,minute});$("playerOut").value="";$("playerIn").value="";say("subMessage",`Wechsel durchgeführt: ${out} raus, ${inside} rein.`)}catch(e){say("subMessage","Wechsel fehlgeschlagen: "+e.message)}};
+
+function renderPlayers(names=[]){$("playerInputs").innerHTML=Array.from({length:26},(_,i)=>`<input aria-label="Spieler ${i+1}" placeholder="Spieler ${i+1}" value="${esc(names[i]||"")}">`).join("")}
+async function loadPlayers(){try{const snap=await get(ref(db,"team/SC-HARDT-C1/players"));players=snap.val()||[];renderPlayers(players);refreshPlayerSelect()}catch(e){say("teamMessage","Kader konnte nicht geladen werden: "+e.message)}}
+$("savePlayersBtn").onclick=async()=>{if(!trainer)return;const names=[...$("playerInputs").querySelectorAll("input")].map(x=>x.value.trim());try{await set(ref(db,"team/SC-HARDT-C1/players"),names);players=names;refreshPlayerSelect();say("teamMessage","Kader wurde gespeichert.")}catch(e){say("teamMessage","Speichern fehlgeschlagen: "+e.message)}};
+
+const initial=new URLSearchParams(location.search).get("spiel");if(initial){$("joinCode").value=initial;load(initial)}
+</script>
+</body>
+</html>
